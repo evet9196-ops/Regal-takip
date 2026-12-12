@@ -1,0 +1,8 @@
+{
+  "appId": "com.dongum.app",
+  "appName": "Regal Takip",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  }
+}

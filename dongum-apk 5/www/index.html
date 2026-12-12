@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Regal Takip</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap">
+<style>
+/* Düzen: tek sütun, telefon öncelikli. Başlık, sekmeler, evre çubuğu, takvim, kayıt kartları, analiz ve eşleşme ayarları. */
+:root{
+  --bg:#F5F3F8; --surface:#FFFFFF; --fg:#241F2E; --muted:#675F76; --line:#E2DDEA;
+  --accent:#B0305A; --accent-ink:#FFFFFF; --accent-soft:#F7DDE6;
+  --fertile:#27747B; --fertile-soft:#D6ECEE; --fertile-ink:#FFFFFF;
+  --lut:#DDD3EC; --fol:#ECE8F2;
+  --font-display:"Bricolage Grotesque","DM Sans",system-ui,sans-serif;
+  --font-body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16131C; --surface:#201B29; --fg:#F0ECF6; --muted:#A8A0B8; --line:#352E44;
+    --accent:#E5648C; --accent-ink:#1A0F15; --accent-soft:#3D2331;
+    --fertile:#5FC3CB; --fertile-soft:#1F3B3F; --fertile-ink:#0E2427;
+    --lut:#3C3350; --fol:#2A2436; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16131C; --surface:#201B29; --fg:#F0ECF6; --muted:#A8A0B8; --line:#352E44;
+  --accent:#E5648C; --accent-ink:#1A0F15; --accent-soft:#3D2331;
+  --fertile:#5FC3CB; --fertile-soft:#1F3B3F; --fertile-ink:#0E2427;
+  --lut:#3C3350; --fol:#2A2436; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--fg); font-family:var(--font-body); font-size:15px; line-height:1.5;
+  padding-block:calc(18px + env(safe-area-inset-top, 0px)) calc(40px + env(safe-area-inset-bottom, 0px));
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap{max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:14px}
+h1,h2,h3{font-family:var(--font-display); margin:0; text-wrap:balance; letter-spacing:-.01em}
+h1{font-size:1.7rem; line-height:1.1}
+h3{font-size:1.1rem}
+p{margin:0}
+button,input,textarea,select{font:inherit; color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+header{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap}
+.sub{color:var(--muted); font-size:.85rem}
+.syncchip{font-size:.75rem; color:var(--muted); display:flex; align-items:center; gap:6px}
+.syncchip i{width:8px; height:8px; border-radius:50%; background:var(--muted); display:inline-block}
+.syncchip.ok i{background:var(--fertile)}
+.syncchip.bad i{background:var(--accent)}
+.tabs{display:grid; grid-template-columns:repeat(4,1fr); gap:4px; padding:4px; background:var(--surface); border:1px solid var(--line); border-radius:12px}
+.tabs button{border:0; background:none; padding:9px 4px; border-radius:9px; color:var(--muted); font-weight:500; min-width:0}
+.tabs button.on{background:var(--accent); color:var(--accent-ink)}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px; min-width:0}
+.banner{background:var(--accent-soft); border-radius:12px; padding:10px 14px; display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; font-size:.9rem}
+.link{background:none; border:0; padding:0; color:var(--accent); font-weight:600; text-decoration:underline}
+.hero{display:flex; gap:18px; align-items:center; flex-wrap:wrap}
+.ring{width:132px; height:132px; flex:none}
+.ring text{font-family:var(--font-display); fill:var(--fg)}
+.ring .big{font-size:30px; font-weight:700}
+.ring .small{font-size:9.5px; fill:var(--muted); font-family:var(--font-body)}
+.hero-text{display:flex; flex-direction:column; gap:8px; min-width:0; flex:1 1 180px}
+.pill{align-self:flex-start; padding:3px 11px; border-radius:99px; font-size:.82rem; font-weight:600; background:var(--accent-soft); color:var(--accent)}
+.pill.f{background:var(--fertile-soft); color:var(--fertile)}
+.pill.n{background:var(--line); color:var(--muted)}
+.lbl{font-size:.75rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:600}
+.seg{display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--line); border-radius:10px; overflow:hidden}
+.seg.three{grid-template-columns:repeat(3,1fr)}
+.seg button{border:0; background:none; padding:9px 4px; border-right:1px solid var(--line); min-width:0}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent); color:var(--accent-ink); font-weight:600}
+.seg.teal button.on{background:var(--fertile); color:var(--fertile-ink)}
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chips button{border:1px solid var(--line); background:none; border-radius:99px; padding:5px 12px; font-size:.9rem}
+.chips button.on{background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:600}
+.chips.m button.on,.chips.o button.on{background:var(--fertile-soft); border-color:var(--fertile); color:var(--fertile)}
+textarea,input[type=number],input[type=date],input[type=password],input[type=text],input[type=url]{width:100%; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:9px 11px}
+textarea{resize:vertical; min-height:64px}
+.sect{display:flex; flex-direction:column; gap:8px; padding-top:12px; border-top:1px solid var(--line)}
+.sect:first-of-type{border-top:0; padding-top:0}
+.cal-head{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.cal-head button{border:1px solid var(--line); background:none; border-radius:10px; width:38px; height:38px; font-size:1.1rem}
+.grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px}
+.dow{font-size:.72rem; color:var(--muted); text-align:center; font-weight:600}
+.cell{aspect-ratio:1; border:1.5px solid transparent; border-radius:10px; background:none; padding:0; display:flex; align-items:center; justify-content:center; position:relative; font-variant-numeric:tabular-nums; min-width:0}
+.cell.empty{pointer-events:none}
+.cell.p{background:var(--accent); color:var(--accent-ink); font-weight:600}
+.cell.pp{border:1.5px dashed var(--accent); color:var(--accent)}
+.cell.f{background:var(--fertile-soft); color:var(--fertile)}
+.cell.o{border:1.5px dashed var(--fertile); background:var(--fertile-soft); color:var(--fertile); font-weight:700}
+.cell.O{background:var(--fertile); color:var(--fertile-ink); font-weight:700}
+.cell.t{box-shadow:0 0 0 2px var(--fg) inset}
+.cell.s{outline:2px solid var(--fg); outline-offset:1px}
+.cell .dot{position:absolute; bottom:3px; width:4px; height:4px; border-radius:50%; background:currentColor; opacity:.85}
+.cell .lh{position:absolute; top:2px; right:4px; font-size:.6rem; font-weight:700}
+.legend{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:.78rem; color:var(--muted)}
+.legend i{display:inline-block; width:11px; height:11px; border-radius:4px; margin-right:5px; vertical-align:-1px}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:10px}
+.stat{border:1px solid var(--line); border-radius:12px; padding:10px 12px}
+.stat b{display:block; font-family:var(--font-display); font-size:1.5rem; font-variant-numeric:tabular-nums}
+.stat span{font-size:.8rem; color:var(--muted)}
+.chart{width:100%; height:auto}
+.chart text{font-size:9px; fill:var(--muted); font-family:var(--font-body)}
+.chart .v{fill:var(--fg); font-weight:600}
+.bars{display:flex; flex-direction:column; gap:7px}
+.bar{display:grid; grid-template-columns:minmax(80px,38%) 1fr 24px; gap:8px; align-items:center; font-size:.88rem}
+.bar .tr{height:8px; border-radius:99px; background:var(--line); overflow:hidden}
+.bar .tr i{display:block; height:100%; background:var(--accent); border-radius:99px}
+.bar span:last-child{text-align:right; font-variant-numeric:tabular-nums; color:var(--muted)}
+.note{font-size:.85rem; color:var(--muted)}
+.warn{background:var(--accent-soft); border-radius:12px; padding:10px 14px; font-size:.9rem}
+.row{display:flex; gap:10px; flex-wrap:wrap}
+.row > *{flex:1 1 120px; min-width:0}
+label{display:flex; flex-direction:column; gap:4px; font-size:.85rem; color:var(--muted)}
+.btn{border:0; background:var(--accent); color:var(--accent-ink); font-weight:600; padding:10px 16px; border-radius:10px}
+.btn.g{background:none; border:1px solid var(--line); color:var(--fg)}
+.btn.d{background:none; border:1px solid var(--accent); color:var(--accent)}
+.phase{display:flex; flex-direction:column; gap:8px}
+.pbar{position:relative; display:flex; height:16px; border-radius:99px; overflow:hidden; background:var(--line)}
+.pbar div{height:100%; min-width:2px}
+.pbar .m{background:var(--accent)} .pbar .fo{background:var(--fol)} .pbar .fe{background:var(--fertile)} .pbar .lu{background:var(--lut)}
+.pwrap{position:relative; padding-top:6px}
+.pmark{position:absolute; top:0; width:0; height:0; border-left:6px solid transparent; border-right:6px solid transparent; border-top:7px solid var(--fg); transform:translateX(-6px)}
+.plist{display:grid; grid-template-columns:auto 1fr; gap:3px 10px; font-size:.82rem}
+.plist i{width:10px; height:10px; border-radius:3px; display:inline-block; margin-top:5px}
+.chance{display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:.9rem; padding:8px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font-size:.8rem; font-variant-numeric:tabular-nums}
+th{font-size:.68rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); text-align:left; padding:6px 5px; white-space:nowrap}
+td{padding:7px 5px; border-top:1px solid var(--line); white-space:nowrap}
+.keybox{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.78rem; word-break:break-all; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px; user-select:all}
+.steps{margin:0; padding-left:1.2em; display:flex; flex-direction:column; gap:4px; font-size:.88rem}
+#lock{position:fixed; inset:0; z-index:50; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:24px}
+#lock .dots{display:flex; gap:12px}
+#lock .dots i{width:14px; height:14px; border-radius:50%; border:2px solid var(--accent)}
+#lock .dots i.on{background:var(--accent)}
+.pad{display:grid; grid-template-columns:repeat(3,72px); gap:12px}
+.pad button{height:60px; border-radius:50%; border:1px solid var(--line); background:var(--surface); font-size:1.3rem; font-family:var(--font-display)}
+.err{color:var(--accent); min-height:1.3em; font-size:.9rem}
+@media (prefers-reduced-motion:no-preference){ .ring circle.arc{transition:stroke-dasharray .5s ease} }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="lock" hidden></div>
+
+<script>
+const KEY='dongum-v2';
+const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+const DAYS_FULL=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const FLOWS=['Yok','Hafif','Orta','Yoğun'];
+const SYMS=['Kramp','Baş ağrısı','Şişkinlik','Akne','Yorgunluk','Bel ağrısı','Göğüs hassasiyeti','İştah artışı','Uykusuzluk','Bulantı'];
+const MOODS=['Huzurlu','Mutlu','Enerjik','Hassas','Gergin','Üzgün'];
+const MUCUS=['Kuru','Yapışkan','Kremsi','Sulu','Yumurta akı'];
+const SEX=['Korunmalı','Korunmasız'];
+
+function ds(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pd(s){const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2],12)}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
+function diff(a,b){return Math.round((a-b)/864e5)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(d){return d.getDate()+' '+MONTHS[d.getMonth()]}
+function avgOf(a){return a.reduce(function(x,y){return x+y},0)/a.length}
+const TD=(function(){const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate(),12)})();
+const TK=ds(TD);
+
+/* ================= VERİ ================= */
+let mem=null;
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return mem}
+function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function blank(){return {flow:0,spot:false,sym:[],mood:'',note:'',bbt:'',lh:'',mucus:'',sex:'',pill:false}}
+function isEmpty(e){return !e.flow&&!e.spot&&!e.sym.length&&!e.mood&&!e.note&&!e.bbt&&!e.lh&&!e.mucus&&!e.sex&&!e.pill}
+function D(k){const e=S.days[k];return e&&!e.e?e:null}
+function dkeys(){return Object.keys(S.days).filter(function(k){return !S.days[k].e}).sort()}
+
+function demo(){
+  const days={};const lens=[28,29,27,28,30];
+  let start=addDays(TD,-9);const starts=[start];
+  for(let i=0;i<5;i++){start=addDays(start,-lens[i]);starts.unshift(start)}
+  const flows=[2,3,3,2,1];
+  for(let j=0;j<starts.length;j++){
+    const s=starts[j];const endEx=j<starts.length-1?starts[j+1]:addDays(TD,1);
+    const L=j<starts.length-1?diff(endEx,s):28;
+    const ov=L-14;
+    for(let d=new Date(s);d<endEx&&d<=TD;d=addDays(d,1)){
+      const idx=diff(d,s);const e=blank();e.t=1;
+      if(idx<5){e.flow=flows[idx];if(idx===0)e.sym=['Kramp','Bel ağrısı'];else if(idx===1)e.sym=['Kramp'];else if(idx===2)e.sym=['Yorgunluk'];}
+      if(!(idx%9===4&&(idx<ov-5||idx>ov+6))){
+        const noise=(((idx*37+j*11)%7)-3)*0.04;
+        e.bbt=(36.35+noise+(idx>ov?0.38:0)).toFixed(2);
+      }
+      if(j>=2){
+        if(idx===ov-1)e.lh='pos'; else if(idx>=ov-4&&idx<=ov-2)e.lh='neg';
+        if(idx===ov||idx===ov-1)e.mucus='Yumurta akı'; else if(idx===ov-2||idx===ov-3)e.mucus='Sulu'; else if(idx>=6&&idx<ov-3)e.mucus=idx%2?'Kremsi':'Yapışkan';
+      }
+      const toEnd=diff(endEx,d);
+      if(j<starts.length-1&&toEnd<=3){e.sym=toEnd===1?['Şişkinlik','Göğüs hassasiyeti']:toEnd===2?['Baş ağrısı','Yorgunluk']:['Akne'];if(toEnd===1)e.mood='Gergin'}
+      if(idx===0&&j===starts.length-1)e.note='Örnek not: ilk gün biraz yorgundum.';
+      if(idx===0)e.mood='Hassas';
+      if(!isEmpty(e))days[ds(d)]=e;
+    }
+  }
+  return days;
+}
+let S=load();
+if(!S||!S.days||!S.local){S={days:demo(),settings:{cycle:28,period:5,luteal:14,t:0},local:{pinHash:'',demo:true},sync:{url:'',code:'',last:0}}; save()}
+
+function setDay(k,fn,quiet){
+  const e=Object.assign(blank(),D(k)||{});
+  fn(e);e.t=Date.now();delete e.e;
+  S.days[k]=isEmpty(e)?{t:e.t,e:1}:e;
+  save();schedSync();if(!quiet)render();
+}
+function wipeDays(){
+  if(S.local.demo){S.days={};return}
+  const t=Date.now();Object.keys(S.days).forEach(function(k){S.days[k]={t:t,e:1}});
+}
+
+/* ================= HESAPLAMA ================= */
+function groups(){
+  const g=[];
+  dkeys().filter(function(k){return D(k).flow>0}).forEach(function(k){
+    const d=pd(k);const l=g[g.length-1];
+    if(l&&diff(d,l.end)<=2){l.end=d;l.n=diff(d,l.start)+1}else g.push({start:d,end:d,n:1});
+  });
+  return g;
+}
+/* Gözlenen yumurtlama: önce BBT kayması, sonra LH pozitif, sonra yumurta akı kıvamında mukus */
+function obsOvul(s,e){
+  const ks=dkeys().filter(function(k){const d=pd(k);return d>=s&&d<e});
+  const t=ks.map(function(k){return {d:pd(k),v:parseFloat(D(k).bbt)}}).filter(function(x){return x.v>=35&&x.v<=39});
+  for(let i=6;i+2<t.length;i++){
+    let mx=-1;for(let j=i-6;j<i;j++)mx=Math.max(mx,t[j].v);
+    if(t[i].v>mx&&t[i+1].v>mx&&t[i+2].v>=mx+0.2&&diff(t[i+2].d,t[i].d)<=4){
+      const o=addDays(t[i].d,-1);if(diff(o,s)>=7)return {d:o,src:'BBT'};
+    }
+  }
+  for(let i=0;i<ks.length;i++){
+    const d=pd(ks[i]);
+    if(D(ks[i]).lh==='pos'&&diff(d,s)>=5)return {d:addDays(d,1),src:'LH testi'};
+  }
+  let last=null;ks.forEach(function(k){if(D(k).mucus==='Yumurta akı')last=k});
+  if(last&&diff(pd(last),s)>=7)return {d:pd(last),src:'Mukus'};
+  return null;
+}
+function model(){
+  const g=groups();
+  const cyc=g.map(function(x,i){
+    const end=i<g.length-1?g[i+1].start:null;
+    const c={start:x.start,end:end,len:end?diff(end,x.start):null,period:x.n};
+    c.ov=obsOvul(x.start,end||addDays(TD,1));
+    if(c.ov&&end)c.lut=diff(end,c.ov.d);
+    return c;
+  });
+  const lens=cyc.filter(function(c){return c.len}).map(function(c){return {len:c.len,start:c.start}});
+  const valid=lens.filter(function(x){return x.len>=15&&x.len<=60}).slice(-6);
+  const avg=valid.length?Math.round(avgOf(valid.map(function(x){return x.len}))):S.settings.cycle;
+  const pl=g.slice(-6).map(function(x){return x.n});
+  const avgP=pl.length?Math.round(avgOf(pl)):S.settings.period;
+  const lv=cyc.filter(function(c){return c.lut>=9&&c.lut<=18}).slice(-6).map(function(c){return c.lut});
+  const luteal=lv.length?Math.round(avgOf(lv)):S.settings.luteal;
+  const last=g[g.length-1]||null;
+  const cur=cyc[cyc.length-1]||null;
+  const m={g:g,cyc:cyc,lens:lens,valid:valid,avg:avg,avgP:avgP,luteal:luteal,lutMeasured:lv.length,last:last,cur:cur,pred:{},hist:{},next:null,ovul:null,ovSrc:null};
+  if(last){
+    m.ovSrc=cur.ov?cur.ov.src:null;
+    m.next=cur.ov?addDays(cur.ov.d,luteal):addDays(last.start,avg);
+    m.ovul=cur.ov?cur.ov.d:addDays(m.next,-luteal);
+    for(let k=1;k<=3;k++){
+      const ns=addDays(m.next,avg*(k-1));
+      for(let j=0;j<avgP;j++){const key=ds(addDays(ns,j));if(!(D(key)&&D(key).flow>0))m.pred[key]='p'}
+      if(k===1&&m.ovSrc)continue;
+      const ov=k===1?m.ovul:addDays(ns,-luteal);
+      for(let j=-5;j<=1;j++){const key=ds(addDays(ov,j));if(m.pred[key]!=='p')m.pred[key]=j===0?'o':'f'}
+    }
+  }
+  cyc.forEach(function(c){
+    if(!c.ov)return;
+    for(let j=-5;j<=1;j++)m.hist[ds(addDays(c.ov.d,j))]=j===0?'O':'F';
+  });
+  return m;
+}
+function phaseInfo(m){
+  if(!m.last||TD<m.last.start)return null;
+  const cd=diff(TD,m.last.start)+1;
+  const toNext=diff(m.next,TD);
+  const dOv=diff(m.ovul,TD);
+  let key,label,cls='n';
+  if(TD<=m.last.end||(diff(TD,m.last.end)<=1&&cd<=m.avgP)){key='m';label='Regl dönemi';cls=''}
+  else if(toNext<0){key='l';label='Regl gecikti';cls=''}
+  else if(dOv===0){key='o';label=m.ovSrc?'Yumurtlama günü (kesinleşti)':'Tahmini yumurtlama günü';cls='f'}
+  else if(dOv<=5&&dOv>0){key='fe';label='Doğurgan pencere';cls='f'}
+  else if(dOv===-1){key='fe';label='Doğurgan pencerenin sonu';cls='f'}
+  else if(dOv>5){key='fo';label='Foliküler evre'}
+  else if(toNext<=5){key='lu';label='Luteal evre (PMS dönemi olabilir)'}
+  else{key='lu';label='Luteal evre'}
+  let chance='Düşük';
+  if(key!=='m'&&key!=='l'){if(dOv>=0&&dOv<=2)chance='Yüksek';else if((dOv>=3&&dOv<=5)||dOv===-1)chance='Orta'}
+  return {key:key,label:label,cls:cls,cd:cd,toNext:toNext,dOv:dOv,chance:chance};
+}
+
+/* ================= GÖRÜNÜMLER ================= */
+let tab='today',cm=new Date(TD.getFullYear(),TD.getMonth(),1,12),sel=TK,confirmDel=false,summaryOpen=false,showKey=false,setupMsg='';
+
+function toggleBtn(act,k,v,on,txt){return '<button type="button" class="'+(on?'on':'')+'" data-act="'+act+'" data-k="'+k+'" data-v="'+esc(v)+'" aria-pressed="'+on+'">'+txt+'</button>'}
+function editor(k){
+  const d=pd(k);const m=model();
+  const title=d.getDate()+' '+MONTHS[d.getMonth()]+' '+DAYS_FULL[d.getDay()]+(k===TK?' · Bugün':'');
+  if(d>TD){
+    const t=m.pred[k];
+    const txt=t==='p'?'Bu gün regl beklenen günler arasında.':t==='o'?'Tahmini yumurtlama günü.':t==='f'?'Tahmini doğurgan pencerede.':'Bu gün için tahmin edilen özel bir durum yok.';
+    return '<section class="card"><h3>'+title+'</h3><p class="note">Gelecek günler için kayıt yapılamaz. '+txt+'</p></section>';
+  }
+  const e=Object.assign(blank(),D(k)||{});
+  let h='<section class="card"><h3>'+title+'</h3>';
+  h+='<div class="sect"><div class="lbl">Regl</div><div class="seg" role="group" aria-label="Regl akışı">'+FLOWS.map(function(n,i){return toggleBtn('flow',k,String(i),e.flow===i,n)}).join('')+'</div>'+
+     '<div class="chips">'+toggleBtn('spot',k,'1',e.spot,'Lekelenme')+'</div></div>';
+  h+='<div class="sect"><div class="lbl">Yumurtlama işaretleri</div><div class="row">'+
+     '<label for="bbt-'+k+'">Bazal ısı (°C)<input type="number" id="bbt-'+k+'" data-bbt="'+k+'" step="0.01" min="35" max="39" inputmode="decimal" placeholder="36.45" value="'+esc(e.bbt)+'"></label></div>'+
+     '<div class="lbl">Yumurtlama (LH) testi</div><div class="seg three teal" role="group" aria-label="LH testi">'+
+       toggleBtn('lh',k,'',e.lh==='','Girilmedi')+toggleBtn('lh',k,'neg',e.lh==='neg','Negatif')+toggleBtn('lh',k,'pos',e.lh==='pos','Pozitif')+'</div>'+
+     '<div class="lbl">Servikal mukus</div><div class="chips o">'+MUCUS.map(function(s){return toggleBtn('mucus',k,s,e.mucus===s,s)}).join('')+'</div></div>';
+  h+='<div class="sect"><div class="lbl">Cinsel aktivite ve ilaç</div><div class="chips o">'+SEX.map(function(s){return toggleBtn('sex',k,s,e.sex===s,s)}).join('')+toggleBtn('pill',k,'1',e.pill,'İlaç / hap alındı')+'</div></div>';
+  h+='<div class="sect"><div class="lbl">Belirtiler</div><div class="chips">'+SYMS.map(function(s){return toggleBtn('sym',k,s,e.sym.indexOf(s)>-1,s)}).join('')+'</div>'+
+     '<div class="lbl">Ruh hali</div><div class="chips m">'+MOODS.map(function(s){return toggleBtn('mood',k,s,e.mood===s,s)}).join('')+'</div></div>';
+  h+='<div class="sect"><label for="note-'+k+'">Not<textarea id="note-'+k+'" data-note="'+k+'" placeholder="İstersen bir şey yaz">'+esc(e.note||'')+'</textarea></label></div></section>';
+  return h;
+}
+
+function phaseBar(m,p){
+  const start=m.last.start;
+  const ovIdx=diff(m.ovul,start);
+  const fStart=Math.max(m.avgP,ovIdx-5);
+  const fEnd=ovIdx+2;
+  const total=Math.max(m.avg,fEnd+1,p.cd);
+  const seg=[
+    {c:'m',n:m.avgP,t:'Regl',r:'1.–'+m.avgP+'. gün'},
+    {c:'fo',n:Math.max(0,fStart-m.avgP),t:'Foliküler',r:(m.avgP+1)+'.–'+fStart+'. gün'},
+    {c:'fe',n:fEnd-fStart,t:'Doğurgan pencere',r:(fStart+1)+'.–'+fEnd+'. gün, yumurtlama '+(ovIdx+1)+'. gün'},
+    {c:'lu',n:Math.max(0,total-fEnd),t:'Luteal',r:(fEnd+1)+'.–'+total+'. gün'}
+  ].filter(function(s){return s.n>0});
+  const pos=((p.cd-0.5)/total*100).toFixed(1);
+  return '<div class="phase"><div class="pwrap"><div class="pmark" style="left:'+pos+'%"></div><div class="pbar" role="img" aria-label="Döngü evreleri">'+
+    seg.map(function(s){return '<div class="'+s.c+'" style="flex:'+s.n+'"></div>'}).join('')+'</div></div>'+
+    '<div class="plist">'+seg.map(function(s){return '<i class="'+s.c+'" style="background:'+({m:'var(--accent)',fo:'var(--fol)',fe:'var(--fertile)',lu:'var(--lut)'})[s.c]+'"></i><span>'+s.t+': '+s.r+'</span>'}).join('')+'</div></div>';
+}
+
+function todayView(){
+  const m=model();const p=phaseInfo(m);
+  let big='–',frac=0,pill='<span class="pill n">Veri bekleniyor</span>',lines=['Son regl başlangıcını takvimden işaretleyerek başla.'];
+  if(p){
+    big=String(p.cd);frac=Math.min(p.cd/Math.max(m.avg,1),1);
+    pill='<span class="pill '+p.cls+'">'+p.label+'</span>';
+    lines=[];
+    if(p.toNext>0)lines.push('Sonraki regl tahmini <b>'+fmt(m.next)+'</b>, '+p.toNext+' gün sonra.');
+    else if(p.toNext===0)lines.push('Regl bugün bekleniyor.');
+    else lines.push('Regl '+(-p.toNext)+' gün gecikti. Beklenen tarih '+fmt(m.next)+' idi.');
+    if(m.ovSrc)lines.push('Yumurtlama <b>'+fmt(m.ovul)+'</b> olarak belirlendi ('+m.ovSrc+').');
+    else if(p.dOv>0)lines.push('Tahmini yumurtlama <b>'+fmt(m.ovul)+'</b>, '+p.dOv+' gün sonra.');
+    else if(p.dOv===0)lines.push('Tahmini yumurtlama bugün.');
+    else lines.push('Tahmini yumurtlama '+fmt(m.ovul)+' idi. LH testi ya da bazal ısı girersen netleşir.');
+  }
+  const C=2*Math.PI*52;
+  let html='<section class="card"><div class="hero">'+
+  '<svg class="ring" viewBox="0 0 132 132" role="img" aria-label="Döngü ilerlemesi"><circle cx="66" cy="66" r="52" fill="none" stroke="var(--line)" stroke-width="10"/>'+
+  '<circle class="arc" cx="66" cy="66" r="52" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+(frac*C).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 66 66)"/>'+
+  '<text class="big" x="66" y="70" text-anchor="middle">'+big+'</text><text class="small" x="66" y="86" text-anchor="middle">döngü günü</text></svg>'+
+  '<div class="hero-text">'+pill+lines.map(function(l){return '<p>'+l+'</p>'}).join('')+
+  (m.last?'<p class="note">Ortalama döngü '+m.avg+' gün, regl '+m.avgP+' gün, luteal evre '+m.luteal+' gün.</p>':'')+
+  '</div></div>';
+  if(p){
+    html+=phaseBar(m,p);
+    html+='<div class="chance"><span>Bugün gebelik olasılığı (tahmini)</span><span class="pill '+(p.chance==='Yüksek'?'':p.chance==='Orta'?'f':'n')+'">'+p.chance+'</span></div>';
+  }
+  html+='</section>'+editor(TK);
+  return html;
+}
+
+function calView(){
+  const m=model();
+  const y=cm.getFullYear(),mo=cm.getMonth();
+  const off=(new Date(y,mo,1,12).getDay()+6)%7;
+  const dim=new Date(y,mo+1,0).getDate();
+  let cells=DAYS.map(function(d){return '<div class="dow">'+d+'</div>'}).join('');
+  for(let i=0;i<off;i++)cells+='<div class="cell empty"></div>';
+  for(let d=1;d<=dim;d++){
+    const k=y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const e=D(k);let c='cell';
+    if(e&&e.flow>0)c+=' p';
+    else if(m.pred[k]==='p')c+=' pp';
+    else if(m.hist[k]==='O')c+=' O';
+    else if(m.hist[k]==='F')c+=' f';
+    else if(m.pred[k]==='o')c+=' o';
+    else if(m.pred[k]==='f')c+=' f';
+    if(k===TK)c+=' t';
+    if(k===sel)c+=' s';
+    const has=e&&(e.sym.length||e.mood||e.note||e.bbt||e.mucus||e.sex||e.pill||e.spot)?'<span class="dot"></span>':'';
+    const lh=e&&e.lh==='pos'?'<span class="lh">LH</span>':'';
+    cells+='<button type="button" class="'+c+'" data-act="day" data-k="'+k+'" aria-label="'+d+' '+MONTHS[mo]+'">'+d+has+lh+'</button>';
+  }
+  return '<section class="card"><div class="cal-head"><button type="button" data-act="prev" aria-label="Önceki ay">‹</button><h3>'+MONTHS[mo]+' '+y+'</h3><button type="button" data-act="next" aria-label="Sonraki ay">›</button></div>'+
+  '<div class="grid">'+cells+'</div>'+
+  '<div class="legend"><span><i style="background:var(--accent)"></i>Regl</span><span><i style="border:1.5px dashed var(--accent)"></i>Tahmini regl</span><span><i style="background:var(--fertile)"></i>Yumurtlama (kesin)</span><span><i style="background:var(--fertile-soft);border:1.5px dashed var(--fertile)"></i>Tahmini yumurtlama</span><span><i style="background:var(--fertile-soft)"></i>Doğurgan pencere</span><span>LH = pozitif test</span></div></section>'+editor(sel);
+}
+
+function lenChart(m){
+  const L=m.lens.slice(-8);
+  if(L.length<1)return '<p class="note">Döngü uzunluğu grafiği için en az iki regl başlangıcı gerekir.</p>';
+  const W=320,H=130,base=100,n=L.length;
+  const max=Math.max.apply(null,L.map(function(x){return x.len}).concat([m.avg]))+4;
+  const slot=(W-16)/n,bw=Math.min(slot*.6,34);
+  let s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Son döngülerin uzunluğu">';
+  const ay=base-(m.avg/max)*(base-14);
+  s+='<line x1="8" x2="'+(W-8)+'" y1="'+ay.toFixed(1)+'" y2="'+ay.toFixed(1)+'" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>';
+  L.forEach(function(x,i){
+    const h=(x.len/max)*(base-14);const cx=8+slot*i+slot/2;
+    s+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+(base-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="4" fill="var(--accent)"/>';
+    s+='<text class="v" x="'+cx.toFixed(1)+'" y="'+(base-h-4).toFixed(1)+'" text-anchor="middle">'+x.len+'</text>';
+    s+='<text x="'+cx.toFixed(1)+'" y="'+(base+13)+'" text-anchor="middle">'+MONTHS[x.start.getMonth()].slice(0,3)+'</text>';
+  });
+  return s+'</svg><p class="note">Kesikli çizgi ortalama döngü uzunluğunu ('+m.avg+' gün) gösterir.</p>';
+}
+function bbtChart(m){
+  const from=addDays(TD,-39);
+  const pts=dkeys().map(function(k){return {d:pd(k),v:parseFloat(D(k).bbt)}}).filter(function(x){return x.v>=35&&x.v<=39&&x.d>=from&&x.d<=TD});
+  if(pts.length<3)return '<p class="note">Bazal ısı grafiği için günlük kayıttan en az 3 ölçüm gir. Sabah, kalkmadan önce ölçülen ısı kullanılır.</p>';
+  const W=320,H=150,x0=34,x1=W-10,y0=14,y1=118;
+  let lo=Math.min.apply(null,pts.map(function(p){return p.v})),hi=Math.max.apply(null,pts.map(function(p){return p.v}));
+  lo=Math.floor((lo-0.05)*10)/10;hi=Math.ceil((hi+0.05)*10)/10;
+  const X=function(d){return x0+(diff(d,from)/39)*(x1-x0)},Y=function(v){return y1-((v-lo)/(hi-lo))*(y1-y0)};
+  let s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Bazal ısı grafiği">';
+  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3;s+='<line x1="'+x0+'" x2="'+x1+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(x0-4)+'" y="'+(Y(v)+3).toFixed(1)+'" text-anchor="end">'+v.toFixed(1)+'</text>'}
+  m.cyc.forEach(function(c){
+    if(c.ov&&c.ov.d>=from&&c.ov.d<=TD){const x=X(c.ov.d).toFixed(1);s+='<line x1="'+x+'" x2="'+x+'" y1="'+y0+'" y2="'+y1+'" stroke="var(--fertile)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="'+x+'" y="'+(y0-3)+'" text-anchor="middle" style="fill:var(--fertile);font-weight:600">yumurtlama</text>'}
+  });
+  s+='<polyline fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round" points="'+pts.map(function(p){return X(p.d).toFixed(1)+','+Y(p.v).toFixed(1)}).join(' ')+'"/>';
+  pts.forEach(function(p){s+='<circle cx="'+X(p.d).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="2.4" fill="var(--accent)"/>'});
+  s+='<text x="'+x0+'" y="'+(y1+14)+'">'+fmt(from)+'</text><text x="'+x1+'" y="'+(y1+14)+'" text-anchor="end">'+fmt(TD)+'</text></svg>';
+  return s;
+}
+function cycleTable(m){
+  const rows=m.cyc.slice(-6).reverse();
+  if(!rows.length)return '<p class="note">Kayıtlı regl yok.</p>';
+  return '<div class="scroll"><table><thead><tr><th>Başlangıç</th><th>Süre</th><th>Regl</th><th>Yumurtlama</th><th>Luteal</th></tr></thead><tbody>'+
+  rows.map(function(c){
+    const ov=c.ov?(diff(c.ov.d,c.start)+1)+'. gün ('+c.ov.src.replace(' testi','')+')':'–';
+    return '<tr><td>'+fmt(c.start)+'</td><td>'+(c.len?c.len+' gün':'sürüyor')+'</td><td>'+c.period+' gün</td><td>'+ov+'</td><td>'+(c.lut?c.lut+' gün':'–')+'</td></tr>';
+  }).join('')+'</tbody></table></div>';
+}
+function statsView(){
+  const m=model();
+  const lens=m.lens.map(function(x){return x.len});
+  let html='<section class="card"><h3>Döngü özeti</h3><div class="stats">'+
+  '<div class="stat"><b>'+m.avg+'</b><span>ortalama döngü (gün)</span></div>'+
+  '<div class="stat"><b>'+m.avgP+'</b><span>regl süresi (gün)</span></div>'+
+  '<div class="stat"><b>'+m.luteal+'</b><span>luteal evre (gün)'+(m.lutMeasured?'':', varsayılan')+'</span></div>'+
+  '<div class="stat"><b>'+m.g.length+'</b><span>kayıtlı regl</span></div></div>'+lenChart(m)+'</section>';
+  html+='<section class="card"><h3>Döngü geçmişi</h3>'+cycleTable(m)+'<p class="note">Yumurtlama günü bazal ısı kaymasından, LH testinden ya da mukus kaydından belirlenir. Kayıt yoksa tahmin kullanılır.</p></section>';
+  html+='<section class="card"><h3>Bazal ısı (son 40 gün)</h3>'+bbtChart(m)+'</section>';
+  const notes=[];
+  if(lens.length>=3){const mn=Math.min.apply(null,lens),mx=Math.max.apply(null,lens);if(mx-mn>7)notes.push('Döngü uzunlukları arasındaki fark '+(mx-mn)+' gün. Bu kadar değişken döngüler tahminleri zorlaştırır; sürekli böyleyse bir hekime danışabilirsin.')}
+  if(lens.some(function(l){return l>35}))notes.push('35 günden uzun döngüler var.');
+  if(lens.some(function(l){return l<21&&l>=15}))notes.push('21 günden kısa döngüler var.');
+  if(m.g.some(function(x){return x.n>7}))notes.push('7 günden uzun süren regl dönemleri var.');
+  if(m.cyc.some(function(c){return c.lut&&c.lut<10}))notes.push('Luteal evresi 10 günden kısa olan döngüler var.');
+  if(notes.length)html+='<section class="warn"><b>Dikkat</b><br>'+notes.join('<br>')+' Bunlar tanı değildir; merak ettiğin bir durum varsa bir sağlık uzmanına danış.</section>';
+  const cnt={};
+  dkeys().forEach(function(k){D(k).sym.forEach(function(s){cnt[s]=(cnt[s]||0)+1})});
+  const top=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,6);
+  html+='<section class="card"><h3>En sık belirtiler</h3>';
+  if(top.length)html+='<div class="bars">'+top.map(function(s){return '<div class="bar"><span>'+s+'</span><span class="tr"><i style="width:'+(cnt[s]/cnt[top[0]]*100).toFixed(0)+'%"></i></span><span>'+cnt[s]+'</span></div>'}).join('')+'</div>';
+  else html+='<p class="note">Belirti kaydettikçe burada görünür.</p>';
+  return html+'</section>';
+}
+
+function summaryText(){
+  const m=model();
+  let t='Döngü özeti ('+fmt(TD)+' '+TD.getFullYear()+')\nOrtalama döngü: '+m.avg+' gün\nOrtalama regl süresi: '+m.avgP+' gün\nLuteal evre: '+m.luteal+' gün\n\nSon döngüler:\n';
+  m.cyc.slice(-6).forEach(function(c){
+    t+='- '+fmt(c.start)+' '+c.start.getFullYear()+': '+(c.len?c.len+' gün döngü':'devam ediyor')+', regl '+c.period+' gün'+(c.ov?', yumurtlama '+(diff(c.ov.d,c.start)+1)+'. gün ('+c.ov.src+')':'')+'\n';
+  });
+  if(m.next)t+='\nSonraki regl tahmini: '+fmt(m.next)+' '+m.next.getFullYear()+'\n';
+  return t+'\nBu özet tahminlere dayanır, tıbbi tavsiye değildir.';
+}
+
+/* ---- Ayarlar ---- */
+function syncCard(){
+  const sy=S.sync;
+  if(!sy.code){
+    return '<section class="card"><h3>İki telefonu eşleştir</h3>'+
+    '<p class="note">Kayıtlar telefonda şifrelenir, sonra senin Firebase veritabanına yüklenir. Anahtarı yalnızca eşleştirdiğin telefonlar bilir. Firebase kurulumu için depodaki README dosyasına bak.</p>'+
+    (S.local.demo?'<p class="note"><b>Not:</b> Eşleştirince örnek veriler silinir.</p>':'')+
+    '<div class="sect"><div class="lbl">1. telefon: yeni eşleşme</div>'+
+    '<label for="fb-url">Firebase veritabanı adresi<input type="url" id="fb-url" placeholder="https://proje-default-rtdb.europe-west1.firebasedatabase.app" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'+
+    '<button class="btn" type="button" data-act="pairNew">Eşleşme anahtarı oluştur</button></div>'+
+    '<div class="sect"><div class="lbl">2. telefon: anahtarı gir</div>'+
+    '<label for="pair-key">Eşleşme anahtarı<textarea id="pair-key" rows="3" placeholder="DNG1. ile başlayan anahtarı yapıştır" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></label>'+
+    '<button class="btn g" type="button" data-act="pairJoin">Bağlan</button></div>'+
+    (setupMsg?'<p class="err" role="alert">'+esc(setupMsg)+'</p>':'')+'</section>';
+  }
+  const keyStr=makeKey();
+  return '<section class="card"><h3>İki telefon eşleşti</h3>'+
+  '<p class="note" id="syncStat">'+esc(statusText())+'</p>'+
+  '<div class="row"><button class="btn" type="button" data-act="syncNow">Şimdi eşitle</button><button class="btn g" type="button" data-act="toggleKey">'+(showKey?'Anahtarı gizle':'Anahtarı göster')+'</button></div>'+
+  (showKey?'<p class="note">İkinci telefonda Ayarlar bölümüne bu anahtarı yapıştır. Anahtarı başkasıyla paylaşma, verilerine erişim sağlar.</p><div class="keybox" id="keybox">'+esc(keyStr)+'</div><button class="btn g" type="button" data-act="copyKey" id="copyKeyBtn">Anahtarı kopyala</button>':'')+
+  '<button class="btn d" type="button" data-act="unpair">Eşleşmeyi kaldır</button><p class="note">Eşleşmeyi kaldırırsan bu telefondaki kayıtlar kalır, yeni değişiklikler diğer telefona gitmez.</p></section>';
+}
+function settingsView(){
+  const s=S.settings;let h='';
+  h+=syncCard();
+  h+='<section class="card"><h3>Kendi verimle başla</h3><p class="note">'+(S.local.demo?'Şu an örnek veriler gösteriliyor. Son regl başlangıcını girersen örnekler silinir.':'Mevcut kayıtlar silinir ve yeniden başlar'+(S.sync.code?' (eşleşmiş telefonda da silinir)':'')+'.')+'</p>'+
+  '<form id="setup" class="card" style="border:0;padding:0"><div class="row">'+
+  '<label for="st-date">Son regl başlangıcı<input type="date" id="st-date" max="'+TK+'" required></label>'+
+  '<label for="st-cycle">Döngü (gün)<input type="number" id="st-cycle" min="20" max="45" value="'+s.cycle+'" required></label>'+
+  '<label for="st-period">Regl süresi (gün)<input type="number" id="st-period" min="2" max="10" value="'+s.period+'" required></label>'+
+  '<label for="st-lut">Luteal evre (gün)<input type="number" id="st-lut" min="9" max="18" value="'+s.luteal+'" required></label></div>'+
+  '<button class="btn" type="submit">Başlat</button></form></section>';
+  h+='<section class="card"><h3>Uygulama kilidi</h3>';
+  if(S.local.pinHash)h+='<div class="row"><button class="btn g" type="button" data-act="lockNow">Şimdi kilitle</button><button class="btn d" type="button" data-act="rmPin">PIN\'i kaldır</button></div>';
+  else h+='<form id="pinForm" class="row"><label for="pin-new">4 haneli PIN<input type="password" id="pin-new" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label><button class="btn" type="submit" style="align-self:end">PIN ayarla</button></form>';
+  h+='<p class="note">PIN yalnızca bu telefonda ekranı kilitler. Her telefonda ayrı ayarlanır, eşitlenmez.</p></section>';
+  h+='<section class="card"><h3>Doktora özet</h3><p class="note">Özeti kopyalayıp mesaja veya e-postaya yapıştırabilirsin.</p><button class="btn g" type="button" data-act="summary">'+(summaryOpen?'Özeti gizle':'Özeti göster')+'</button>'+
+  (summaryOpen?'<textarea id="sum" readonly rows="10">'+esc(summaryText())+'</textarea><button class="btn" type="button" data-act="copy" id="copyBtn">Kopyala</button>':'')+'</section>';
+  h+='<section class="card"><h3>Veriler</h3><div class="row">'+(S.sync.code?'':'<button class="btn g" type="button" data-act="demo">Örnek verileri yükle</button>')+'<button class="btn d" type="button" data-act="del">'+(confirmDel?'Emin misin? Tekrar dokun':'Tüm verileri sil')+'</button></div></section>';
+  h+='<p class="note">Regal Takip bir doğum kontrol yöntemi değildir. Yumurtlama, doğurgan gün ve gebelik olasılığı değerleri tahmindir ve kesin değildir. Sağlıkla ilgili sorular için bir hekime danış.</p>';
+  return h;
+}
+
+function render(){
+  const tabs=[['today','Bugün'],['cal','Takvim'],['stats','Analiz'],['set','Ayarlar']];
+  let h='<header><h1>Regal Takip</h1><span class="sub">'+DAYS_FULL[TD.getDay()]+', '+fmt(TD)+'</span>';
+  if(S.sync.code)h+='<span class="syncchip '+syncCls+'" id="syncChip"><i></i><span id="syncChipTxt">'+esc(statusText())+'</span></span>';
+  h+='</header><nav class="tabs" aria-label="Bölümler">'+tabs.map(function(t){return '<button type="button" class="'+(tab===t[0]?'on':'')+'" data-act="tab" data-v="'+t[0]+'" aria-current="'+(tab===t[0])+'">'+t[1]+'</button>'}).join('')+'</nav>';
+  if(S.local.demo&&tab!=='set')h+='<div class="banner"><span>Örnek veriler gösteriliyor.</span><button class="link" type="button" data-act="tab" data-v="set">Kendi verimle başla</button></div>';
+  h+=tab==='today'?todayView():tab==='cal'?calView():tab==='stats'?statsView():settingsView();
+  document.getElementById('app').innerHTML=h;
+}
+let dirty=false;
+function renderSafe(){
+  const a=document.activeElement;
+  if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')){dirty=true;return}
+  render();
+}
+document.addEventListener('focusout',function(){if(dirty){dirty=false;setTimeout(function(){const a=document.activeElement;if(!(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')))render()},50)}});
+
+/* ================= EŞİTLEME (uçtan uca şifreli) ================= */
+const enc=new TextEncoder(),dec=new TextDecoder();
+function b64(buf){let s='';const a=new Uint8Array(buf);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)}
+function unb64(s){const b=atob(s);const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+let keyCache=null;
+async function getKeys(code){
+  if(keyCache&&keyCache.code===code)return keyCache;
+  const base=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('dongum-v1-salt'),iterations:100000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const h=await crypto.subtle.digest('SHA-256',enc.encode('room:'+code));
+  const room=Array.from(new Uint8Array(h)).slice(0,16).map(function(x){return x.toString(16).padStart(2,'0')}).join('');
+  keyCache={code:code,key:key,room:room};return keyCache;
+}
+async function seal(obj,K){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},K.key,enc.encode(JSON.stringify(obj)));
+  const out=new Uint8Array(12+ct.byteLength);out.set(iv);out.set(new Uint8Array(ct),12);return b64(out);
+}
+async function unseal(str,K){
+  const a=unb64(str);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},K.key,a.slice(12));
+  return JSON.parse(dec.decode(pt));
+}
+function genCode(){
+  const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';const r=crypto.getRandomValues(new Uint8Array(20));
+  let s='';for(let i=0;i<20;i++)s+=A[r[i]%A.length];return s;
+}
+function groupCode(c){return c.match(/.{1,4}/g).join('-')}
+function makeKey(){return 'DNG1.'+btoa(JSON.stringify({u:S.sync.url,c:S.sync.code}))}
+function parseKey(str){
+  str=String(str||'').trim();
+  if(str.indexOf('DNG1.')!==0)throw new Error('Anahtar DNG1. ile başlamalı.');
+  let o;try{o=JSON.parse(atob(str.slice(5).replace(/\s+/g,'')))}catch(e){throw new Error('Anahtar okunamadı. Tamamını kopyaladığından emin ol.')}
+  const url=cleanUrl(o.u);
+  if(!/^[A-Z2-9]{20}$/.test(String(o.c||'')))throw new Error('Anahtar geçersiz.');
+  return {url:url,code:o.c};
+}
+function cleanUrl(u){
+  u=String(u||'').trim().replace(/\/+$/,'');
+  if(!/^https:\/\/[^\s\/]+$/.test(u)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u))throw new Error('Adres https:// ile başlamalı ve sonunda yol olmamalı. Örnek: https://proje-default-rtdb.firebaseio.com');
+  return u;
+}
+let syncMsg='',syncCls='',syncing=false,again=false,syncTimer=null;
+function statusText(){
+  if(syncMsg)return syncMsg;
+  if(S.sync.last)return 'Son eşitleme '+new Date(S.sync.last).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+  return 'Henüz eşitlenmedi';
+}
+function setStatus(msg,cls){
+  syncMsg=msg;syncCls=cls||'';
+  const c=document.getElementById('syncChip');if(c){c.className='syncchip '+syncCls}
+  const t=document.getElementById('syncChipTxt');if(t)t.textContent=statusText();
+  const s=document.getElementById('syncStat');if(s)s.textContent=statusText();
+}
+function roomUrl(K){return S.sync.url+'/rooms/'+K.room+'.json'}
+async function remoteGet(K){
+  let r;
+  try{r=await fetch(roomUrl(K),{headers:{'X-Firebase-ETag':'true'},cache:'no-store'})}catch(e){r=await fetch(roomUrl(K),{cache:'no-store'})}
+  if(!r.ok){const er=new Error('http');er.status=r.status;throw er}
+  return {val:await r.json(),etag:r.headers.get('ETag')};
+}
+async function remotePut(K,str,etag){
+  const body=JSON.stringify(str);let r;
+  try{r=await fetch(roomUrl(K),{method:'PUT',headers:etag?{'if-match':etag}:{},body:body})}
+  catch(e){if(!etag)throw e;r=await fetch(roomUrl(K),{method:'PUT',body:body})}
+  if(r.status===412)return 'conflict';
+  if(!r.ok){const er=new Error('http');er.status=r.status;throw er}
+  return 'ok';
+}
+function pack(){return {v:1,days:S.days,settings:{cycle:S.settings.cycle,period:S.settings.period,luteal:S.settings.luteal,t:S.settings.t}}}
+function mergeIn(rem){
+  let ch=false;
+  if(!rem||!rem.days)return false;
+  Object.keys(rem.days).forEach(function(k){
+    const r=rem.days[k];
+    if(!S.days[k]||S.days[k].t<r.t){S.days[k]=r;ch=true}
+  });
+  if(rem.settings&&rem.settings.t>S.settings.t){
+    S.settings.cycle=rem.settings.cycle;S.settings.period=rem.settings.period;S.settings.luteal=rem.settings.luteal;S.settings.t=rem.settings.t;ch=true;
+  }
+  return ch;
+}
+function newerThan(rem){
+  if(!rem||!rem.days)return true;
+  const ks=Object.keys(S.days);
+  for(let i=0;i<ks.length;i++){const r=rem.days[ks[i]];if(!r||r.t<S.days[ks[i]].t)return true}
+  return !rem.settings||rem.settings.t<S.settings.t;
+}
+function errText(e){
+  if(e&&e.status===401||e&&e.status===403)return 'Firebase izin vermedi. Kuralları kontrol et.';
+  if(e&&e.status===404)return 'Veritabanı adresi bulunamadı.';
+  if(e&&e.name==='OperationError')return 'Anahtar bu kayıtla uyuşmuyor.';
+  return 'Bağlantı yok, sonra tekrar denenecek.';
+}
+async function sync(){
+  if(!S.sync.code||S.local.demo)return;
+  if(syncing){again=true;return}
+  syncing=true;setStatus('Eşitleniyor…','');
+  let changed=false;
+  try{
+    const K=await getKeys(S.sync.code);
+    for(let n=0;n<4;n++){
+      const g=await remoteGet(K);
+      let rem=null;
+      if(typeof g.val==='string'&&g.val)rem=await unseal(g.val,K);
+      if(mergeIn(rem))changed=true;
+      if(rem&&!newerThan(rem))break;
+      const res=await remotePut(K,await seal(pack(),K),g.etag);
+      if(res==='ok')break;
+      if(n===3)throw new Error('çakışma');
+    }
+    S.sync.last=Date.now();save();setStatus('','ok');
+  }catch(e){setStatus(errText(e),'bad')}
+  finally{
+    syncing=false;
+    if(changed){save();renderSafe()}
+    if(again){again=false;setTimeout(sync,200)}
+  }
+}
+function schedSync(){if(!S.sync.code||S.local.demo)return;clearTimeout(syncTimer);syncTimer=setTimeout(sync,1500)}
+setInterval(function(){if(!document.hidden)sync()},20000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)sync()});
+window.addEventListener('online',sync);
+
+/* ================= OLAYLAR ================= */
+document.addEventListener('click',function(ev){
+  const b=ev.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,k=b.dataset.k,v=b.dataset.v;
+  if(a==='tab'){tab=v;confirmDel=false;setupMsg='';render();window.scrollTo(0,0)}
+  else if(a==='flow')setDay(k,function(e){e.flow=+v});
+  else if(a==='spot')setDay(k,function(e){e.spot=!e.spot});
+  else if(a==='sym')setDay(k,function(e){const i=e.sym.indexOf(v);if(i>-1)e.sym.splice(i,1);else e.sym.push(v)});
+  else if(a==='mood')setDay(k,function(e){e.mood=e.mood===v?'':v});
+  else if(a==='mucus')setDay(k,function(e){e.mucus=e.mucus===v?'':v});
+  else if(a==='sex')setDay(k,function(e){e.sex=e.sex===v?'':v});
+  else if(a==='pill')setDay(k,function(e){e.pill=!e.pill});
+  else if(a==='lh')setDay(k,function(e){e.lh=v});
+  else if(a==='day'){sel=k;render()}
+  else if(a==='prev'){cm=new Date(cm.getFullYear(),cm.getMonth()-1,1,12);render()}
+  else if(a==='next'){cm=new Date(cm.getFullYear(),cm.getMonth()+1,1,12);render()}
+  else if(a==='lockNow')lock();
+  else if(a==='rmPin'){S.local.pinHash='';save();render()}
+  else if(a==='summary'){summaryOpen=!summaryOpen;render()}
+  else if(a==='copy'||a==='copyKey'){
+    const ta=a==='copy'?document.getElementById('sum'):document.getElementById('keybox');
+    const txt=a==='copy'?ta.value:ta.textContent;
+    const pick=function(){if(ta.select){ta.focus();ta.select()}else{const r=document.createRange();r.selectNodeContents(ta);const s=getSelection();s.removeAllRanges();s.addRange(r)}b.textContent='Seçildi, kopyala'};
+    try{navigator.clipboard.writeText(txt).then(function(){b.textContent='Kopyalandı'},pick)}catch(e){pick()}
+  }
+  else if(a==='demo'){S.days=demo();S.local.demo=true;save();render()}
+  else if(a==='del'){
+    if(!confirmDel){confirmDel=true;render()}
+    else{wipeDays();S.local.demo=false;confirmDel=false;save();render();schedSync()}
+  }
+  else if(a==='pairNew'){
+    try{
+      const u=cleanUrl(document.getElementById('fb-url').value);
+      if(S.local.demo){S.days={};S.local.demo=false}
+      S.sync={url:u,code:genCode(),last:0};keyCache=null;setupMsg='';showKey=true;save();render();sync();
+    }catch(e){setupMsg=e.message;render()}
+  }
+  else if(a==='pairJoin'){
+    try{
+      const o=parseKey(document.getElementById('pair-key').value);
+      if(S.local.demo){S.days={};S.local.demo=false}
+      S.sync={url:o.url,code:o.code,last:0};keyCache=null;setupMsg='';showKey=false;save();render();sync();
+    }catch(e){setupMsg=e.message;render()}
+  }
+  else if(a==='syncNow')sync();
+  else if(a==='toggleKey'){showKey=!showKey;render()}
+  else if(a==='unpair'){S.sync={url:'',code:'',last:0};keyCache=null;syncMsg='';showKey=false;save();render()}
+});
+document.addEventListener('input',function(ev){
+  const t=ev.target;
+  if(t.dataset&&t.dataset.note)setDay(t.dataset.note,function(e){e.note=t.value},true);
+});
+document.addEventListener('change',function(ev){
+  const t=ev.target;
+  if(t.dataset&&t.dataset.bbt){
+    let v=parseFloat(String(t.value).replace(',','.'));
+    setDay(t.dataset.bbt,function(e){e.bbt=(v>=35&&v<=39)?v.toFixed(2):''});
+  }
+});
+document.addEventListener('submit',function(ev){
+  ev.preventDefault();
+  const f=ev.target;
+  if(f.id==='setup'){
+    const date=document.getElementById('st-date').value;
+    const cyc=Math.min(45,Math.max(20,+document.getElementById('st-cycle').value||28));
+    const per=Math.min(10,Math.max(2,+document.getElementById('st-period').value||5));
+    const lut=Math.min(18,Math.max(9,+document.getElementById('st-lut').value||14));
+    if(!date)return;
+    wipeDays();S.local.demo=false;
+    const st=pd(date),now=Date.now();
+    for(let i=0;i<per;i++){const d=addDays(st,i);if(d<=TD){const e=blank();e.flow=2;e.t=now;S.days[ds(d)]=e}}
+    S.settings={cycle:cyc,period:per,luteal:lut,t:now};
+    save();tab='today';render();window.scrollTo(0,0);schedSync();
+  }else if(f.id==='pinForm'){
+    const p=document.getElementById('pin-new').value;
+    if(!/^[0-9]{4}$/.test(p))return;
+    hashPin(p).then(function(h){S.local.pinHash=h;save();render()});
+  }
+});
+
+/* ================= KİLİT ================= */
+function hashPin(p){
+  try{
+    return crypto.subtle.digest('SHA-256',enc.encode('dongum:'+p)).then(function(b){
+      return Array.prototype.map.call(new Uint8Array(b),function(x){return x.toString(16).padStart(2,'0')}).join('');
+    }).catch(function(){return 'x'+btoa('dongum:'+p)});
+  }catch(e){return Promise.resolve('x'+btoa('dongum:'+p))}
+}
+let entry='';
+function lock(){entry='';document.getElementById('lock').hidden=false;drawLock('')}
+function drawLock(msg){
+  let keys='';
+  ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(function(k){
+    keys+=k===''?'<span></span>':'<button type="button" data-key="'+k+'" aria-label="'+(k==='⌫'?'Sil':k)+'">'+k+'</button>';
+  });
+  document.getElementById('lock').innerHTML='<h2>Regal Takip</h2><div class="dots" aria-label="PIN girişi">'+[0,1,2,3].map(function(i){return '<i class="'+(i<entry.length?'on':'')+'"></i>'}).join('')+'</div><div class="err" role="alert">'+(msg||'')+'</div><div class="pad">'+keys+'</div>';
+}
+document.getElementById('lock').addEventListener('click',function(ev){
+  const b=ev.target.closest('[data-key]');if(!b)return;
+  const k=b.dataset.key;
+  if(k==='⌫')entry=entry.slice(0,-1);else if(entry.length<4)entry+=k;
+  if(entry.length===4){
+    hashPin(entry).then(function(h){
+      if(h===S.local.pinHash){document.getElementById('lock').hidden=true;entry=''}
+      else{entry='';drawLock('PIN yanlış, tekrar dene.')}
+    });
+  }
+  drawLock('');
+});
+
+render();
+if(S.local.pinHash)lock();
+sync();
+</script>
+</body>
+</html>
